@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- NOM PROVISOIRE : change-le ici, dans manifest.webmanifest et en haut de js/app.js -->
+<title>Ma Route</title>
+<meta name="description" content="Carte, itinéraires, guidage vocal, signalements des conducteurs et prix de l'essence.">
+<meta name="theme-color" content="#15181D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ma Route">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="map" role="region" aria-label="Carte"></div>
+
+<form class="top" id="sf" role="search">
+<label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<input id="q" placeholder="Où vas-tu ?" aria-label="Rechercher un lieu partout dans le monde" autocomplete="off">
+<button class="go" type="submit">Chercher</button></label>
+<button class="me" type="button" id="meBtn" aria-label="Mon profil">G</button>
+</form>
+<ul id="res" aria-label="Résultats"></ul>
+<button id="fuelchip" hidden></button>
+
+<div class="side" id="side">
+<button class="fab" id="theme" aria-label="Passer en mode nuit"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+<button class="fab" id="fuel" aria-pressed="false" aria-label="Afficher les prix de l'essence"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg></button>
+<button class="fab" id="north" aria-label="Remettre le nord en haut"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 9h-8z" fill="#D93036"/><path d="M12 21l-4-9h8z" fill="#B9B3A8"/></svg></button>
+<button class="fab" id="world" aria-label="Voir le monde entier"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button>
+</div>
+<button class="fab round" id="recenter" aria-label="Me localiser"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+<button id="report" aria-label="Signaler quelque chose sur la route"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Signaler</span></button>
+
+<section class="sheet" id="sheet" aria-live="polite"></section>
+
+<nav id="tabs" aria-label="Navigation principale">
+<button data-tab="idle" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Carte</button>
+<button data-tab="trips"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/></svg>Trajets</button>
+<button data-tab="favs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Favoris</button>
+<button data-tab="profile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profil</button>
+</nav>
+
+<div id="banner" hidden>
+<div class="bmain"><span class="arrow" id="barrow"></span><span style="flex:1"><span id="bdist">–</span><span id="btext"></span></span></div>
+<div class="bnext"><span id="bnext"></span><button class="voice" id="voice">Voix : oui</button></div>
+</div>
+<div id="alert" hidden></div>
+<div id="speed" hidden><b id="spv">–</b><small>km/h</small></div>
+<div id="navbar" hidden><span style="flex:1"><span id="eta">–</span><small id="rem"></small></span><button class="sm" id="share">Partager</button><button class="stop" id="stop">Arrêter</button></div>
+<section id="rpanel" hidden aria-live="polite"></section>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
