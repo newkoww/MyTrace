@@ -150,7 +150,19 @@ function addRouteLayers(){
 }
 function setProgress(p){if(!map.getLayer('itin-line'))return;
   paint('itin-line','line-gradient',p>0.001&&p<0.999?['step',['line-progress'],'#A8AFB9',p,'#FFB320']:['interpolate',['linear'],['line-progress'],0,p>=0.999?'#A8AFB9':'#FFB320',1,p>=0.999?'#A8AFB9':'#FFB320'])}
-map.on('style.load',()=>{recolor();french();hidePOI();addRouteLayers();addBumpLayer();drawRoutes();drawBumps()});
+/* ---------- trafic en direct (TomTom) ---------- */
+const TT=((window.CONFIG||{}).tomtomKey||'').trim();
+let trafficOn=store.get('trafficOn',true);
+function addTraffic(){
+  if(!TT||map.getSource('trafic'))return;
+  map.addSource('trafic',{type:'raster',tileSize:256,minzoom:6,maxzoom:20,attribution:'Trafic © TomTom',
+    tiles:['https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?tileSize=256&thickness=10&key='+encodeURIComponent(TT)]});
+  map.addLayer({id:'trafic',type:'raster',source:'trafic',minzoom:9,layout:{visibility:trafficOn?'visible':'none'},paint:{'raster-opacity':.9}},map.getLayer('itin-alt-case')?'itin-alt-case':undefined);
+}
+function setTraffic(on){trafficOn=on;store.set('trafficOn',on);$('#traffic').setAttribute('aria-pressed',!!(on&&TT));try{map.setLayoutProperty('trafic','visibility',on?'visible':'none')}catch(e){}}
+$('#traffic').onclick=()=>{if(!TT){toast('Trafic en direct : ajoute ta clé TomTom gratuite dans js/config.js (voir le guide).');return}setTraffic(!trafficOn);toast(trafficOn?'Trafic affiché : vert fluide, orange ralenti, rouge bouché.':'Trafic masqué.')};
+$('#traffic').setAttribute('aria-pressed',!!(trafficOn&&TT));
+map.on('style.load',()=>{recolor();french();hidePOI();addRouteLayers();addTraffic();addBumpLayer();drawRoutes();drawBumps()});
 map.on('error',()=>{if(!recolor.warned){recolor.warned=true;toast('Une partie de la carte n\'a pas chargé. Vérifie ta connexion.')}});
 
 /* ---------- état ---------- */
@@ -455,7 +467,7 @@ function update(p,head,kmh,simulated){
   $('#spv').textContent=kmh!=null?Math.round(kmh):'–';
   if(dNext<Math.max(220,v*14)&&dNext>Math.max(120,v*8)&&!nav.said[i+'a']){nav.said[i+'a']=1;speak('Dans '+sayDist(Math.round(dNext/50)*50||dNext)+', '+instr(step),'far')}
   if(dNext<Math.max(40,v*3)&&!nav.said[i+'b']){nav.said[i+'b']=1;speak(instr(step),'near')}
-  showAlert();showPromo(p,kmh);
+  showAlert(); /* pas de pub pendant le guidage : interdit par le Code de la route (R412-6-2) */
   if(remaining<25){speak('Tu es arrivé.','near');toast('Tu es arrivé à destination.');finishNav(true);close()}
 }
 function showPromo(p,kmh){const P=$('#promo');const withOffer=partners.filter(x=>x.offre);

@@ -46,11 +46,19 @@ Remplace « Ma Route » à trois endroits :
 - `manifest.webmanifest` : `name` et `short_name` ;
 - `js/app.js` : `APP_NAME` tout en haut.
 
+## Activer le trafic en direct (gratuit)
+
+1. Crée un compte sur **developer.tomtom.com** (gratuit, sans carte bancaire).
+2. Dans ton espace (« Dashboard »), copie ta clé (« API key »).
+3. Colle-la dans `js/config.js`, entre les guillemets de `tomtomKey`.
+4. Le bouton feu tricolore à droite de la carte affiche alors les routes en vert (fluide), orange (ralenti) ou rouge (bouché).
+
+Conseil : dans le tableau de bord TomTom, limite la clé à ton adresse (newkoww.github.io) pour que personne d'autre ne l'utilise.
+
 ## Ajouter un commerce partenaire
 
 Ouvre `js/partenaires.js` : un modèle explique quoi remplir (nom, position, couleur, logo, offre, date de fin d'abonnement).
-Le commerce apparaît sur la carte avec son logo. Son offre s'affiche dans l'accueil (« Sponsorisé »)
-et pendant le guidage **seulement quand la voiture est arrêtée**, jamais en roulant.
+Le commerce apparaît sur la carte avec son logo. Son offre s'affiche dans l'accueil (« Sponsorisé »). Jamais pendant le guidage : un écran qui affiche autre chose que la navigation est interdit au volant (article R412-6-2 du Code de la route), même à l'arrêt au feu rouge.
 
 ## Les services utilisés (tous gratuits)
 
