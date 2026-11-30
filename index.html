@@ -49,16 +49,30 @@
 </nav>
 
 <div id="banner" hidden>
-<div class="bmain"><span class="arrow" id="barrow"></span><span style="flex:1"><span id="bdist">–</span><span id="btext"></span></span></div>
-<div class="bnext"><span id="bnext"></span><button class="voice" id="voice">Voix : oui</button></div>
+<div class="bmain"><span class="arrow" id="barrow"></span><span style="flex:1;min-width:0"><span class="brow"><span id="bdist">–</span><span id="bsec"></span></span><span id="btext"></span><span id="broad"></span></span></div>
+<div class="bprog" aria-hidden="true"><i id="bprog"></i></div>
+<div id="lanes" hidden></div>
+<div class="bnext"><span id="bnext"></span><button class="voice" id="voice" aria-label="Réglage du son">Son : normal</button></div>
 </div>
 <div id="alert" hidden></div>
 <div id="speed" hidden><b id="spv">–</b><small>km/h</small></div>
-<div id="navbar" hidden><span style="flex:1"><span id="eta">–</span><small id="rem"></small></span><button class="sm" id="share">Partager</button><button class="stop" id="stop">Arrêter</button></div>
+<div id="navctl" hidden>
+<button class="fab" id="overview" aria-label="Vue d'ensemble du trajet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h5a4 4 0 0 0 0-8h-2a4 4 0 0 1 0-8h5"/></svg></button>
+<button id="follow" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L20 21 L12 16 L4 21 Z" fill="#15181D"/></svg>Recentrer</button>
+</div>
+<div id="promo" hidden></div>
+<div id="navbar" hidden>
+<div class="nstat"><b id="eta">–</b><small>arrivée</small></div>
+<div class="nstat"><b id="remt">–</b><small>restant</small></div>
+<div class="nstat"><b id="remk">–</b><small>km</small></div>
+<button class="sm" id="share" aria-label="Partager mon heure d'arrivée"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
+<button class="stop" id="stop">Arrêter</button>
+</div>
 <section id="rpanel" hidden aria-live="polite"></section>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>
+<script src="js/partenaires.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>
 </html>

@@ -46,12 +46,19 @@ Remplace « Ma Route » à trois endroits :
 - `manifest.webmanifest` : `name` et `short_name` ;
 - `js/app.js` : `APP_NAME` tout en haut.
 
+## Ajouter un commerce partenaire
+
+Ouvre `js/partenaires.js` : un modèle explique quoi remplir (nom, position, couleur, logo, offre, date de fin d'abonnement).
+Le commerce apparaît sur la carte avec son logo. Son offre s'affiche dans l'accueil (« Sponsorisé »)
+et pendant le guidage **seulement quand la voiture est arrêtée**, jamais en roulant.
+
 ## Les services utilisés (tous gratuits)
 
 - **Carte** : OpenStreetMap, servie par OpenFreeMap.
 - **Recherche d'adresses** : Nominatim (OpenStreetMap).
 - **Itinéraires** : serveur de démonstration OSRM. Parfait pour tester, mais pas fait pour une app publique avec beaucoup d'utilisateurs : il faudra passer à un service à toi ou payant.
 - **Prix de l'essence** : données officielles du gouvernement (France uniquement).
+- **Dos d'âne** : OpenStreetMap (via Overpass), là où ils ont été renseignés.
 
 ## Limites actuelles
 
