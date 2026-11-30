@@ -6,7 +6,7 @@
 <!-- NOM PROVISOIRE : change-le ici, dans manifest.webmanifest et en haut de js/app.js -->
 <title>Ma Route</title>
 <meta name="description" content="Carte, itinéraires, guidage vocal, signalements des conducteurs et prix de l'essence.">
-<meta name="theme-color" content="#15181D">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -21,36 +21,23 @@
 <body>
 <div id="map" role="region" aria-label="Carte"></div>
 
-<form class="top" id="sf" role="search">
-<label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-<input id="q" placeholder="Où vas-tu ?" aria-label="Rechercher un lieu partout dans le monde" autocomplete="off">
-<button class="go" type="submit">Chercher</button></label>
-<button class="me" type="button" id="meBtn" aria-label="Mon profil">G</button>
-</form>
-<ul id="res" aria-label="Résultats"></ul>
-<button id="fuelchip" hidden></button>
-
+<!-- Boutons à droite de la carte -->
 <div class="side" id="side">
-<button class="fab" id="theme" aria-label="Passer en mode nuit"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
-<button class="fab" id="fuel" aria-pressed="false" aria-label="Afficher les prix de l'essence"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg></button>
-<button class="fab" id="traffic" aria-pressed="false" aria-label="Afficher le trafic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="4"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/></svg></button>
-<button class="fab" id="north" aria-label="Remettre le nord en haut"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 9h-8z" fill="#D93036"/><path d="M12 21l-4-9h8z" fill="#B9B3A8"/></svg></button>
-<button class="fab" id="world" aria-label="Voir le monde entier"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button>
+<button class="fab" id="theme" aria-label="Passer en mode sombre"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+<button class="fab" id="fuel" aria-pressed="false" aria-label="Afficher les prix de l'essence"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg></button>
+<button class="fab" id="traffic" aria-pressed="false" aria-label="Afficher le trafic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="4"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/></svg></button>
+<button class="fab" id="north" aria-label="Remettre le nord en haut"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 9h-8z" fill="#D93036"/><path d="M12 21l-4-9h8z" fill="#9AA0A8"/></svg></button>
 </div>
-<button class="fab round" id="recenter" aria-label="Me localiser"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+<button id="fuelchip" hidden></button>
+<button class="fab round" id="recenter" aria-label="Me localiser"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
 <button id="report" aria-label="Signaler quelque chose sur la route"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Signaler</span></button>
 
+<!-- Fiche du bas : recherche (repliée) qu'on déroule -->
 <section class="sheet" id="sheet" aria-live="polite"></section>
 
-<nav id="tabs" aria-label="Navigation principale">
-<button data-tab="idle" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Carte</button>
-<button data-tab="trips"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/></svg>Trajets</button>
-<button data-tab="favs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Favoris</button>
-<button data-tab="profile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profil</button>
-</nav>
-
+<!-- Guidage -->
 <div id="banner" hidden>
-<div class="bmain"><span class="arrow" id="barrow"></span><span style="flex:1;min-width:0"><span class="brow"><span id="bdist">–</span><span id="bsec"></span></span><span id="btext"></span><span id="broad"></span></span></div>
+<div class="bmain"><span class="arrow" id="barrow"></span><span class="btxt"><span class="brow"><span id="bdist">–</span><span id="bsec"></span></span><span id="btext"></span><span id="broad"></span></span></div>
 <div class="bprog" aria-hidden="true"><i id="bprog"></i></div>
 <div id="lanes" hidden></div>
 <div class="bnext"><span id="bnext"></span><button class="voice" id="voice" aria-label="Réglage du son">Son : normal</button></div>
@@ -58,18 +45,19 @@
 <div id="alert" hidden></div>
 <div id="speed" hidden><b id="spv">–</b><small>km/h</small></div>
 <div id="navctl" hidden>
-<button class="fab" id="overview" aria-label="Vue d'ensemble du trajet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h5a4 4 0 0 0 0-8h-2a4 4 0 0 1 0-8h5"/></svg></button>
-<button id="follow" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L20 21 L12 16 L4 21 Z" fill="#15181D"/></svg>Recentrer</button>
+<button class="fab" id="overview" aria-label="Vue d'ensemble du trajet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h5a4 4 0 0 0 0-8h-2a4 4 0 0 1 0-8h5"/></svg></button>
+<button id="follow" hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L20 21 L12 16 L4 21 Z" fill="currentColor"/></svg>Recentrer</button>
 </div>
-<div id="promo" hidden></div>
 <div id="navbar" hidden>
 <div class="nstat"><b id="eta">–</b><small>arrivée</small></div>
 <div class="nstat"><b id="remt">–</b><small>restant</small></div>
 <div class="nstat"><b id="remk">–</b><small>km</small></div>
-<button class="sm" id="share" aria-label="Partager mon heure d'arrivée"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
+<button class="sm round" id="share" aria-label="Partager mon heure d'arrivée"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
 <button class="stop" id="stop">Arrêter</button>
 </div>
+
 <section id="rpanel" hidden aria-live="polite"></section>
+<div id="ptsfx" aria-live="polite"></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" defer></script>

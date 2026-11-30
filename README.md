@@ -46,6 +46,11 @@ Remplace « Ma Route » à trois endroits :
 - `manifest.webmanifest` : `name` et `short_name` ;
 - `js/app.js` : `APP_NAME` tout en haut.
 
+## Coût du trajet
+
+- **Essence** : renseigne ta voiture dans le profil (carburant et consommation aux 100 km). Le coût utilise le prix moyen des stations autour de toi ; sans station chargée, un prix moyen approximatif (marqué « ≈ »).
+- **Péages** : l'app sait si le trajet passe par un péage, mais le prix exact n'existe pas en données gratuites. Elle affiche une estimation (environ 0,11 € par km d'autoroute à péage, réglable dans `js/app.js` : `TOLL_EUR_KM`).
+
 ## Activer le trafic en direct (gratuit)
 
 1. Crée un compte sur **developer.tomtom.com** (gratuit, sans carte bancaire).
