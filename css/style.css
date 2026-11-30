@@ -5,8 +5,9 @@ COLOUR and TYPE: sable clair, routes jaune pâle, ambre en accent, encre presque
 LAYOUT: carte plein écran, recherche en haut, boutons à droite, fiche et menu en bas ; bandeau de direction en guidage */
 :root{--ink:#15181D;--mute:#5F5A52;--accent:#FFB320;--card:#FFFFFF;--soft:#F4F2EE;--red:#D93036;--safe:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;font:16px/1.4 Barlow,system-ui,sans-serif;color:var(--ink);background:#ECE8E0}
-#map{position:fixed;inset:0}
+html{background:#15181D}
+html,body{margin:0;height:100%;height:100lvh;overflow:hidden;font:16px/1.4 Barlow,system-ui,sans-serif;color:var(--ink);background:#ECE8E0}
+#map{position:fixed;top:0;left:0;right:0;height:100%;height:100lvh}
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 [hidden]{display:none!important}

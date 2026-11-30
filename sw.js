@@ -1,7 +1,7 @@
 /* Service worker : garde l'app en mémoire pour qu'elle démarre vite,
    même avec un mauvais réseau. Change VERSION à chaque mise en ligne
    d'une nouvelle version, pour que les téléphones la récupèrent. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = 'shell-' + VERSION;
 const LIBS = 'libs-' + VERSION;
 const FILES = ['./', 'index.html', 'css/style.css', 'js/app.js', 'manifest.webmanifest',
