@@ -182,3 +182,7 @@ body.dark .maplibregl-ctrl-attrib a{color:#ccc}
 .live::before{content:"";width:8px;height:8px;border-radius:50%;background:#D93036;animation:blink 1.2s infinite}
 @keyframes blink{50%{opacity:.25}}
 body.viewer .side,body.viewer #recenter,body.viewer #report,body.viewer #carbtn,body.viewer .sheet,body.viewer #fuelchip{display:none!important}
+.sheet{overscroll-behavior:contain}
+svg.i{flex:none;display:inline-block;vertical-align:middle}
+.sheet.peek{height:var(--peekh,auto);overflow:hidden}
+.sheet.peek:not(.dragging) .peekmore{visibility:hidden}
