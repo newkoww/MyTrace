@@ -1,10 +1,10 @@
 /* Service worker : garde l'app en mémoire pour qu'elle démarre vite,
    même avec un mauvais réseau. Change VERSION à chaque mise en ligne
    d'une nouvelle version, pour que les téléphones la récupèrent. */
-const VERSION = 'v5';
+const VERSION='v6';
 const SHELL = 'shell-' + VERSION;
 const LIBS = 'libs-' + VERSION;
-const FILES = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/config.js', 'js/partenaires.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/config.js', 'js/partenaires.js','js/evenements.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const LIB_HOSTS = ['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 

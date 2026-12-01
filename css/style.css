@@ -165,3 +165,20 @@ body.dark .maplibregl-ctrl-attrib{background:#000a;color:#ccc}
 body.dark .maplibregl-ctrl-attrib a{color:#ccc}
 @media(min-width:700px){.sheet{left:14px;max-width:440px;border-radius:22px;bottom:14px}#navbar,#rpanel{left:14px;bottom:14px;border-radius:22px}}
 @media(prefers-reduced-motion:reduce){.fuel,.fuel.best,.partner,#ptsfx.on{animation:none}.fuel.best::after{display:none}.bprog i,.me-arrow,.sheet{transition:none}}
+/* ---------- voiture garée, bornes, événements, suivi ---------- */
+#carbtn{position:fixed;left:80px;z-index:4;bottom:calc(var(--sheet) + 22px + var(--safe));height:44px;padding:0 14px 0 10px;border:0;border-radius:22px;background:var(--bg);color:var(--fg);box-shadow:var(--shadow);display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer}
+.carpin{width:40px;height:40px;border-radius:12px;background:#2F80FF;border:3px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.35);color:#fff}
+.evpin{display:flex;align-items:center;gap:4px;padding:3px 8px 3px 4px;border-radius:12px;border:2px solid #fff;background:#0E9F6E;color:#fff;font:700 14px "Barlow Condensed",sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap;animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
+.evt{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:14px;border:2px solid #fff;color:#fff;font:700 14px "Barlow Condensed",sans-serif;box-shadow:0 3px 8px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap;animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
+.evt .e{width:24px;height:24px;border-radius:8px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center}
+.evt.marche{background:#7C3AED}.evt.evenement{background:#DB2777}.evt.fermeture{background:#D93036}
+.today{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:16px;border:0;background:var(--bg2);text-align:left;cursor:pointer;margin-top:8px}
+.today .dot{width:38px;height:38px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff}
+.eco{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:var(--bg2);margin-top:10px}
+.eco .ring{width:64px;height:64px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 24px "Barlow Condensed",sans-serif}
+#viewer{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:7;max-width:560px;background:var(--bg);color:var(--fg);border-radius:18px;box-shadow:var(--shadow);padding:12px 14px}
+#viewer b{font:700 22px "Barlow Condensed",sans-serif}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#D93036}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:#D93036;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+body.viewer .side,body.viewer #recenter,body.viewer #report,body.viewer #carbtn,body.viewer .sheet,body.viewer #fuelchip{display:none!important}

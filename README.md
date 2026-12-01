@@ -79,3 +79,11 @@ Le commerce apparaît sur la carte avec son logo. Son offre s'affiche dans l'acc
   Pour que les autres conducteurs voient tes signalements, il faudra une base de données en ligne : c'est la prochaine étape.
 - Sur iPhone, une web app ne peut pas continuer le guidage vocal quand l'écran est éteint
   ou que tu passes sur une autre app. Pendant le guidage, l'app garde l'écran allumé.
+
+## Nouveautés (v6)
+
+- **Ma voiture** : à l'arrivée d'un vrai guidage, l'endroit est enregistré tout seul. On peut aussi toucher « Garer ma voiture ici » dans la recherche. Le bouton « Ma voiture » montre la distance et trace le chemin à pied.
+- **Conduite douce** : pendant un vrai guidage, l'app compte les freinages et accélérations brusques (grâce à la vitesse GPS) et donne une note sur 100 à l'arrivée. Moyenne et meilleur score dans le profil.
+- **Partage en direct** : en guidage, le bouton partager envoie un lien. La personne voit ta position, ton heure d'arrivée et la distance restante, mise à jour toutes les 12 secondes. Le partage s'arrête tout seul à l'arrivée. Les positions passent par ntfy.sh (gratuit) sur un canal au nom aléatoire : seul quelqu'un qui a le lien peut suivre.
+- **Bornes électriques** : bouton prise sur le côté (bornes OpenStreetMap avec puissance en kW). Dans le profil, l'énergie « Électrique » calcule le coût en kWh.
+- **Brive aujourd'hui** : modifie `js/evenements.js` pour ajouter marchés, événements et rues fermées. Ce qui a lieu aujourd'hui s'affiche sur la carte, et la semaine dans la recherche.
