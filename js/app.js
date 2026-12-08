@@ -130,6 +130,9 @@ function arrowSvg(s,size){const m=(s&&s.maneuver)||{};
 if(!window.maplibregl){toast('La carte ne peut pas charger ici : ouvre ce fichier dans Chrome ou Safari, avec Internet.')}
 else{
 const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:BRIVE,zoom:13,attributionControl:{compact:true}});
+// les mentions de la carte (OpenStreetMap, TomTom) restent derrière un petit « i » replié, au lieu d'un texte affiché en bas à droite
+const replierMentions=()=>document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show').forEach(e=>{e.classList.remove('maplibregl-compact-show');e.removeAttribute('open')});
+map.on('load',()=>setTimeout(replierMentions,300));
 
 /* ---------- style de la carte ---------- */
 const ROADS=/road|highway|street|bridge|tunnel|motorway|trunk|primary|secondary|tertiary|minor|service|path|track/;
@@ -234,6 +237,7 @@ function addTraffic(){
   if(!TT||map.getSource('trafic'))return;
   map.addSource('trafic',{type:'raster',tileSize:256,minzoom:6,maxzoom:20,attribution:'Trafic © TomTom',
     tiles:['https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?tileSize=256&thickness=10&key='+encodeURIComponent(TT)]});
+  setTimeout(replierMentions,300); // la mention TomTom s'ajoute : on la garde repliée
   map.addLayer({id:'trafic',type:'raster',source:'trafic',minzoom:9,layout:{visibility:trafficOn?'visible':'none'},paint:{'raster-opacity':.9}},map.getLayer('itin-alt')?'itin-alt':undefined);
 }
 function setTraffic(on){trafficOn=on;store.set('trafficOn',on);$('#traffic').setAttribute('aria-pressed',!!(on&&TT));try{map.setLayoutProperty('trafic','visibility',on?'visible':'none')}catch(e){}}
@@ -581,7 +585,7 @@ async function photon(q,signal){const c=map.getCenter();
     const rue=[p.housenumber,p.street].filter(Boolean).join(' '),ville=p.city||p.town||p.village||p.county||'',lieu=[p.postcode,ville].filter(Boolean).join(' ');
     const nom=p.name||rue||ville||q,cat=p.name?(CAT[p.osm_value]||''):'';
     const sub=[cat,p.name&&rue?rue:'',lieu&&lieu!==nom?lieu:'',p.countrycode&&p.countrycode!=='FR'?(p.country||''):''].filter(Boolean).join(' · ');
-    return{name:nom,sub,lat:+lat,lon:+lon,zoom:p.housenumber?17:zoomOf(p.type||p.osm_value),_ic:'pin'}})}
+    return{name:nom,sub,lat:+lat,lon:+lon,zoom:p.housenumber?17:zoomOf(p.type||p.osm_value),_ic:'pin',_k:p.name&&['shop','amenity','office','tourism','leisure','craft','healthcare'].includes(p.osm_key)?'poi':p.osm_key==='highway'||p.street&&!p.name?'rue':'lieu'}})}
 const TTCAT={'restaurant':'Restaurant','café/pub':'Café','hotel/motel':'Hôtel','petrol station':'Station-service','pharmacy':'Pharmacie',
   'hospital/polyclinic':'Hôpital','company':'Entreprise','shop':'Magasin','market':'Supermarché','parking garage':'Parking','open parking area':'Parking',
   'railway station':'Gare','school':'École','town hall':'Mairie','post office':'La Poste','bank':'Banque','doctor':'Médecin','electric vehicle station':'Borne de recharge'};
@@ -592,16 +596,16 @@ async function tomtom(q,signal){if(!TT)return[];const c=map.getCenter();
     const rue=[a.streetNumber,a.streetName].filter(Boolean).join(' '),lieu=[a.postalCode,a.municipality].filter(Boolean).join(' ');
     const cat=p&&p.categories&&p.categories[0]?(TTCAT[p.categories[0]]||p.categories[0].replace(/^./,c=>c.toUpperCase())):'';
     return{name:p&&p.name?p.name:(a.freeformAddress||q),sub:p?[cat,rue,lieu].filter(Boolean).join(' · '):lieu,lat:+x.position.lat,lon:+x.position.lon,
-      zoom:x.type==='Geography'?12:x.type==='Street'?16:17,_ic:'pin'}})}
+      zoom:x.type==='Geography'?12:x.type==='Street'?16:17,_ic:'pin',_k:x.type==='POI'?'poi':x.type==='Street'||x.type==='Point Address'||x.type==='Address Range'||x.type==='Cross Street'?'rue':'lieu'}})}
 async function adresses(q,signal){if(q.length<3)return[];const c=map.getCenter();
   const r=await fetch(`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(q)}&autocomplete=1&index=address&limit=5&lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}`,{signal});
   if(!r.ok)throw new Error('adresses '+r.status);const j=await r.json();
   return (j.features||[]).filter(f=>f.geometry&&(f.properties||{}).score>0.35).map(f=>{const p=f.properties,[lon,lat]=f.geometry.coordinates;
-    return{name:p.name||p.label,sub:[p.postcode,p.city].filter(Boolean).join(' '),lat:+lat,lon:+lon,zoom:p.type==='housenumber'?17:zoomOf(p.type),_ic:'pin'}})}
+    return{name:p.name||p.label,sub:[p.postcode,p.city].filter(Boolean).join(' '),lat:+lat,lon:+lon,zoom:p.type==='housenumber'?17:zoomOf(p.type),_ic:'pin',_k:p.type==='housenumber'||p.type==='street'?'rue':'lieu'}})}
 async function nominatim(q,signal){const c=map.getCenter();
   const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=fr&q=${encodeURIComponent(q)}&viewbox=${c.lng-1},${c.lat+1},${c.lng+1},${c.lat-1}`,{signal});
   if(!r.ok)throw new Error('nominatim '+r.status);const j=await r.json();
-  return j.map(x=>{const parts=String(x.display_name||'').split(', ');return{name:parts[0]||q,sub:parts.slice(1,4).join(', '),lat:+x.lat,lon:+x.lon,zoom:zoomOf(x.addresstype),_ic:'pin'}})}
+  return j.map(x=>{const parts=String(x.display_name||'').split(', ');return{name:parts[0]||q,sub:parts.slice(1,4).join(', '),lat:+x.lat,lon:+x.lon,zoom:zoomOf(x.addresstype),_ic:'pin',_k:['shop','amenity','office','tourism','leisure','craft','healthcare'].includes(x.category)?'poi':x.category==='highway'?'rue':'lieu'}})}
 function merge(a,b){const out=[...a];for(const p of b)if(!out.some(o=>near(o,p)&&(norm(o.name)===norm(p.name)||norm(o.name).includes(norm(p.name))||norm(p.name).includes(norm(o.name)))))out.push(p);return out}
 let sug={q:'',local:[],net:[],loading:false,err:false},sugT=0,sugCtl=null;const sugCache=new Map();
 function sugHtml(){const l=found||[];
@@ -626,7 +630,10 @@ function chercher(q,now){
     // un service lent (Photon surchargé) ne fait plus attendre les autres
     const lim=(pr,ms)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error('lent')),ms))]);
     const R={ph:[],ad:[],no:[],tt:[]};let okN=0;
-    const maj=()=>{const ph=merge(R.tt,R.ph);sug.net=/\d/.test(q)?merge(merge(R.ad,ph),R.no):merge(merge(ph,R.ad),R.no)};
+    const ordre=l=>{const c=map.getCenter(),ici=[c.lng,c.lat],adr=/\d/.test(q),W=adr?{rue:0,poi:1,lieu:2}:{poi:0,rue:1,lieu:2};
+      return l.map((p,i)=>({p,i,km:dist(ici,[p.lon,p.lat])/1000})).sort((a,b)=>{const la=a.km>80,lb=b.km>80;if(la!==lb)return la?1:-1;
+        const wa=W[a.p._k]??2,wb=W[b.p._k]??2;if(wa!==wb)return wa-wb;return wa===0&&!adr?a.km-b.km:a.i-b.i}).map(o=>o.p)};
+    const maj=()=>{const ph=merge(R.tt,R.ph);sug.net=ordre(/\d/.test(q)?merge(merge(R.ad,ph),R.no):merge(merge(ph,R.ad),R.no))};
     const un=(k,pr,ms)=>lim(pr,ms).then(v=>{if(ctl.signal.aborted)return;R[k]=v||[];okN++;maj();if(sug.net.length){sug.loading=true;showSug()}});
     await Promise.allSettled([un('ph',photon(q,ctl.signal),2500),un('ad',adresses(q,ctl.signal),2500),
       now?un('no',nominatim(q,ctl.signal),5000):Promise.resolve(),un('tt',tomtom(q,ctl.signal),4000)]);
