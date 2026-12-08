@@ -32,7 +32,31 @@ const CAR_ENERGY=[...FUELS,['elec','Électrique']];
 const TOLL_EUR_KM=0.11; /* tarif moyen approximatif des autoroutes françaises, voiture */
 const LEVELS=[[0,'Débutant'],[50,'Régulier'],[200,'Habitué'],[500,'Expert'],[1500,'Légende de la route']];
 const SOUND=[['normal','Normal','Toutes les annonces : directions et alertes'],['less','Moins bavard','Seulement juste avant de tourner, et les alertes'],['alerts','Alertes seulement','Signalements et dos d’âne, sans les directions'],['off','Muet','Aucun son']];
-let theme=store.get('theme','jour');
+/* Jour / nuit : par défaut l'app passe toute seule en sombre au coucher du soleil et en clair au lever
+   (calculés pour l'endroit où tu es). Le bouton lune/soleil force l'autre mode jusqu'au prochain lever ou coucher. */
+let autoTheme=store.get('autoTheme',true);
+function soleil(lat,lon,date){ // heures de lever et de coucher du soleil (méthode de SunCalc, licence BSD)
+  const rad=Math.PI/180,J1970=2440588,J2000=2451545,dayMs=864e5;
+  const toJ=d=>d.valueOf()/dayMs-0.5+J1970,fromJ=j=>new Date((j+0.5-J1970)*dayMs);
+  const lw=-lon*rad,phi=lat*rad,n=Math.round(toJ(date)-J2000-0.0009-lw/(2*Math.PI)),ds=0.0009+lw/(2*Math.PI)+n;
+  const M=rad*(357.5291+0.98560028*ds),C=rad*(1.9148*Math.sin(M)+0.02*Math.sin(2*M)+0.0003*Math.sin(3*M));
+  const L=M+C+rad*102.9372+Math.PI,dec=Math.asin(Math.sin(L)*Math.sin(rad*23.4397));
+  const noon=J2000+ds+0.0053*Math.sin(M)-0.0069*Math.sin(2*L);
+  const w=Math.acos((Math.sin(-0.833*rad)-Math.sin(phi)*Math.sin(dec))/(Math.cos(phi)*Math.cos(dec)));
+  const set=J2000+0.0009+(w+lw)/(2*Math.PI)+n+0.0053*Math.sin(M)-0.0069*Math.sin(2*L);
+  return {lever:fromJ(noon-(set-noon)),coucher:fromJ(set)}}
+function ouSuisJe(){try{if(typeof me!=='undefined'&&me)return{lat:me[1],lon:me[0]}}catch(e){}return{lat:45.159,lon:1.533}}
+function themeSoleil(t=new Date()){const p=ouSuisJe(),s=soleil(p.lat,p.lon,t);if(isNaN(s.lever)||isNaN(s.coucher))return'jour';return t>=s.lever&&t<s.coucher?'jour':'nuit'}
+function prochainChangement(){const p=ouSuisJe(),n=new Date(),s=soleil(p.lat,p.lon,n);
+  if(n<s.lever)return s.lever;if(n<s.coucher)return s.coucher;return soleil(p.lat,p.lon,new Date(n.getTime()+864e5)).lever}
+function themeVoulu(){if(!autoTheme)return store.get('theme','jour');
+  const f=store.get('themeForce',null);if(f&&Date.now()<f.jusqu)return f.t;return themeSoleil()}
+let theme=themeVoulu();
+/* Mes lieux (js/lieux.js) : les positions déjà trouvées sont gardées en mémoire */
+const LIEUX=(window.MES_LIEUX||[]).filter(x=>x&&x.nom).map(x=>{const g=store.get('geo',{})[x.adresse];return g&&!isFinite(x.lat)?{...x,lon:g[0],lat:g[1]}:{...x}});
+const EVTS=(window.EVENEMENTS||[]).filter(x=>x&&x.titre);
+const lieuPlace=x=>({name:x.nom,sub:[x.note,x.adresse].filter(Boolean).join(' · '),lat:x.lat,lon:x.lon,zoom:17});
+
 let voiceMode=store.get('voiceMode',store.get('voice',true)?'normal':'off');
 let car=Object.assign({nom:'',fuel:'gazole',conso:6.5},store.get('car',{}));
 const soundLabel=()=>(SOUND.find(x=>x[0]===voiceMode)||SOUND[0])[1];
@@ -228,7 +252,7 @@ let parked=store.get('parked',null),arrived=null,evOn=store.get('evOn',car.fuel=
 
 /* Curseur : flèche de navigation, sans rond autour */
 const meEl=document.createElement('div');
-meEl.innerHTML='<svg class="me-arrow" viewBox="0 0 44 44" aria-label="Ma position"><path d="M22 3 L37 38 L22 30 L7 38 Z" fill="#FFB320" stroke="#FFFFFF" stroke-width="3.2" stroke-linejoin="round"/><path d="M22 9 L22 28.5 L11.5 34 Z" fill="#E09400"/></svg>';
+meEl.innerHTML='<svg class="me-arrow" viewBox="0 0 44 44" aria-label="Ma position"><path d="M22 3 L37 38 L22 30 L7 38 Z" fill="#9CA3AF" stroke="#FFFFFF" stroke-width="3.2" stroke-linejoin="round"/><path d="M22 9 L22 28.5 L11.5 34 Z" fill="#6B7280"/></svg>';
 let meHead=0;
 function setMe(ll,head){me=ll;if(head!=null&&!isNaN(head))meHead=head;
   if(!meMarker)meMarker=new maplibregl.Marker({element:meEl,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat(ll).addTo(map);else meMarker.setLngLat(ll);
@@ -255,7 +279,7 @@ function locate(fly){
   navigator.geolocation.getCurrentPosition(p=>{const raw=[p.coords.longitude,p.coords.latitude];if(!me)setMe(raw);snapRoad(raw);if(fly)map.flyTo({center:raw,zoom:15})},
     ()=>{if(fly)toast('Position refusée ou indisponible : autorise la localisation dans ton navigateur.')},{enableHighAccuracy:true,timeout:10000});
 }
-const FLAG='<svg class="flag" viewBox="0 0 44 52" aria-hidden="true"><ellipse cx="9" cy="49" rx="7" ry="2.5" fill="#0005"/><rect x="7" y="6" width="4" height="43" rx="2" fill="#15181D"/><path d="M11 7 C 20 3, 26 11, 41 6 L 41 26 C 26 31, 20 23, 11 27 Z" fill="#fff"/><g fill="#15181D"><rect x="11" y="8" width="7.5" height="6"/><rect x="26" y="7.5" width="7.5" height="6"/><rect x="18.5" y="14" width="7.5" height="6"/><rect x="33.5" y="13.5" width="7.5" height="6"/><rect x="11" y="20" width="7.5" height="6"/><rect x="26" y="19.5" width="7.5" height="6"/></g><path d="M11 7 C 20 3, 26 11, 41 6 L 41 26 C 26 31, 20 23, 11 27 Z" fill="none" stroke="#15181D" stroke-width="2.5" stroke-linejoin="round"/><circle cx="9" cy="5" r="4" fill="#FFB320" stroke="#15181D" stroke-width="2"/></svg>';
+const FLAG='<svg class="flag" viewBox="0 0 44 52" aria-hidden="true"><ellipse cx="9" cy="49" rx="7" ry="2.5" fill="#0005"/><rect x="7" y="6" width="4" height="43" rx="2" fill="#15181D"/><path d="M11 7 C 20 3, 26 11, 41 6 L 41 26 C 26 31, 20 23, 11 27 Z" fill="#fff"/><g fill="#15181D"><rect x="11" y="8" width="7.5" height="6"/><rect x="26" y="7.5" width="7.5" height="6"/><rect x="18.5" y="14" width="7.5" height="6"/><rect x="33.5" y="13.5" width="7.5" height="6"/><rect x="11" y="20" width="7.5" height="6"/><rect x="26" y="19.5" width="7.5" height="6"/></g><path d="M11 7 C 20 3, 26 11, 41 6 L 41 26 C 26 31, 20 23, 11 27 Z" fill="none" stroke="#15181D" stroke-width="2.5" stroke-linejoin="round"/><circle cx="9" cy="5" r="4" fill="#9CA3AF" stroke="#15181D" stroke-width="2"/></svg>';
 function setDest(p){if(!destMarker){const e=document.createElement('div');e.innerHTML=FLAG;e.setAttribute('aria-label','Destination');destMarker=new maplibregl.Marker({element:e,anchor:'bottom-left',offset:[-9,0]})}destMarker.setLngLat([p.lon,p.lat]).addTo(map)}
 
 /* ---------- points (avec animation) ---------- */
@@ -321,7 +345,7 @@ setInterval(()=>{const n=reports.length;reports=reports.filter(alive);if(reports
 /* ---------- prix de l'essence ---------- */
 let fuelOn=store.get('fuelOn',true),fuelK=store.get('fuel',car.fuel||'gazole'),fuelMk=[],fuelAt=null,stations=[];
 const price=v=>{const n=parseFloat(v);return v==null||isNaN(n)?null:n>10?n/1000:n};
-const PUMP='<span class="pump"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFB320" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg></span>';
+const PUMP='<span class="pump"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg></span>';
 async function loadFuel(quiet){
   if(map.getZoom()<11){if(!quiet)toast('Zoome un peu pour voir les prix de l’essence.');return}
   const c=map.getCenter();fuelAt=[c.lng,c.lat];
@@ -392,7 +416,7 @@ function sponsoRow(){const withOffer=partners.filter(x=>x.offre);if(!withOffer.l
 const ICON={car:`<path fill="currentColor" fill-opacity=".22" d="M4 16.5v-4l2.1-4.6A2 2 0 0 1 7.9 6.7h8.2a2 2 0 0 1 1.8 1.2l2.1 4.6v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4.4 12.5h15.2M6.5 17.5v2M17.5 17.5v2"/><circle fill="currentColor" stroke="none" cx="7.6" cy="14.8" r="1.1"/><circle fill="currentColor" stroke="none" cx="16.4" cy="14.8" r="1.1"/>`,cal:`<rect fill="currentColor" fill-opacity=".22" x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>`,home:`<path fill="currentColor" fill-opacity=".22" d="M3.5 10.5 12 3.5l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z"/>`,work:`<rect fill="currentColor" fill-opacity=".22" x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2M3 12.5h18"/>`,star:`<path fill="currentColor" fill-opacity=".22" d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>`,clock:`<circle fill="currentColor" fill-opacity=".22" cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>`,pin:`<path fill="currentColor" fill-opacity=".22" d="M12 21.5s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/>`,route:`<path d="M8 19h5a4 4 0 0 0 0-8h-2a4 4 0 0 1 0-8h5" stroke-dasharray="0"/><circle fill="currentColor" stroke="none" cx="6" cy="19" r="2.4"/><circle fill="currentColor" stroke="none" cx="18" cy="3.5" r="2.4"/>`};
 const ico=k=>`<span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg></span>`;
 const isFav=p=>p&&favs.some(f=>f.lat===p.lat&&f.lon===p.lon);
-const placeRow=(p,attr,i,icon)=>`<li><button class="li" ${attr}="${i}">${ico(icon)}<span>${esc(p.name)}<small>${esc(p.sub||'')}</small></span></button></li>`;
+const placeRow=(p,attr,i,icon,q)=>`<li><button class="li" ${attr}="${i}">${ico(icon)}<span>${q?mark(p.name,q):esc(p.name)}<small>${esc(p.sub||'')}</small></span></button></li>`;
 function sizeSheet(){const s=$('#sheet');const h=s.hidden||s.classList.contains('open')?0:s.offsetHeight;document.documentElement.style.setProperty('--sheet',h+'px')}
 function searchBar(open){
   return open?`<form class="searchbar" id="sf" role="search"><label class="sfield">${SEARCH}<input id="q" value="${esc(lastQuery)}" placeholder="Où vas-tu ?" aria-label="Rechercher une adresse" autocomplete="off" enterkeyhint="search"></label><button class="x" type="button" data-collapse aria-label="Fermer">${X}</button></form>`
@@ -407,6 +431,7 @@ function searchHome(){
         :`<button class="q" data-sethelp>${ico(k)}<span>${k==='home'?'Maison':'Travail'}<small>À définir</small></span></button>`;
       return `<div class="quick">${q('home')}${q('work')}</div>
       ${recent.length?`<h3>Récents</h3><ul class="list">${recent.slice(0,4).map((r,i)=>placeRow(r,'data-r',i,'clock')).join('')}</ul>`:''}
+      ${LIEUX.some(x=>isFinite(x.lat))?`<h3>Mes lieux</h3><ul class="list">${LIEUX.map((x,i)=>isFinite(x.lat)?placeRow(lieuPlace(x),'data-lieu',i,'work'):'').join('')}</ul>`:''}
       ${favs.length?`<h3>Favoris</h3><ul class="list">${favs.slice(0,6).map((f,i)=>placeRow(f,'data-favi',i,'star')).join('')}</ul>`:''}
       ${trips.length?`<h3>Derniers trajets</h3><ul class="list">${trips.slice(0,3).map((t,i)=>`<li><button class="li" data-trip="${i}">${ico('route')}<span>${esc(t.name)}<small>${new Date(t.date).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} · ${km(t.m)} · ${mins(t.s)}</small></span></button></li>`).join('')}</ul>`:''}
       ${todayHtml()}
@@ -420,9 +445,10 @@ function render(){
     S.style.setProperty('--peekh',(S.querySelector('.peekmore').offsetTop+parseFloat(getComputedStyle(S).paddingBottom))+'px');
   }else if(mode==='search'){
     let body;
-    if(found){body=found.length?`<ul class="list">${found.map((f,i)=>placeRow(f,'data-f',i,'pin')).join('')}</ul>`:'<p class="mute" style="margin-top:12px">Aucun résultat. Essaie avec la ville, par exemple « gare Brive ».</p>'}
-    else body=searchHome();
-    S.innerHTML=`<button class="grab" data-collapse aria-label="Replier"></button>${searchBar(true)}${body}`;
+    const hadFocus=document.activeElement&&document.activeElement.id==='q';
+    body=found?sugHtml():searchHome();
+    S.innerHTML=`<button class="grab" data-collapse aria-label="Replier"></button>${searchBar(true)}<div id="sres">${body}</div>`;
+    if(hadFocus){const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}
   }else if(mode==='place'){
     S.innerHTML=`<button class="grab" data-close aria-label="Fermer"></button><div class="row between"><span>${place.partner?'<span class="sponso">Partenaire</span>':''}<h2>${esc(place.name)}</h2><small>${esc(place.sub||'')}</small></span><button class="x" data-close aria-label="Fermer">${X}</button></div>
     <div style="margin-top:14px"><button class="big" data-route>${GO}Itinéraire</button></div>
@@ -456,7 +482,7 @@ function render(){
     <label>Énergie<select id="carFuel">${CAR_ENERGY.map(([k,l])=>`<option value="${k}"${k===car.fuel?' selected':''}>${l}</option>`).join('')}</select></label>
     <label>Consommation (${car.fuel==='elec'?'kWh':'litres'} aux 100 km)<input id="carConso" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" value="${esc(car.conso)}"></label></div>
     <small style="margin-top:6px">Sert à calculer le coût en essence de chaque trajet. Regarde la consommation moyenne sur ton tableau de bord.</small>
-    <h3>Réglages</h3><div class="row"><button class="sm" data-tvoice>Son : ${soundLabel().toLowerCase()}</button><button class="sm" data-ttheme>Mode ${theme==='nuit'?'sombre':'clair'}</button><button class="sm warn" data-wipe>${wipeArmed?'Confirmer l’effacement':'Effacer mes données'}</button></div>`;
+    <h3>Réglages</h3><div class="row"><button class="sm" data-tvoice>Son : ${soundLabel().toLowerCase()}</button><button class="sm" data-tauto aria-pressed="${autoTheme}">Jour / nuit : ${autoTheme?'automatique':'manuel'}</button><button class="sm" data-ttheme>Mode ${theme==='nuit'?'sombre':'clair'}</button><button class="sm warn" data-wipe>${wipeArmed?'Confirmer l’effacement':'Effacer mes données'}</button></div>`;
   }
   const navOn=mode==='nav';
   const full=['search','profile','route','arrived'].includes(mode);
@@ -473,15 +499,16 @@ function openPlace(p,save){
   render();
 }
 function close(){mode='idle';place=null;routes=[];drawRoutes();if(destMarker)destMarker.remove();render()}
-function expand(){mode='search';found=null;render();const q=$('#q');if(q)q.focus()}
+function expand(){mode='search';found=null;render();const q=$('#q');if(q){q.focus();if(q.value.trim())chercher(q.value,false)}}
 $('#sheet').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.hasAttribute('data-expand'))expand();
-  else if(t.hasAttribute('data-collapse')){wipeArmed=false;mode='idle';found=null;lastQuery='';render()}
+  else if(t.hasAttribute('data-collapse')){wipeArmed=false;mode='idle';clearTimeout(sugT);if(sugCtl)sugCtl.abort();found=null;lastQuery='';sug.q='';render()}
   else if(t.hasAttribute('data-profile')){mode='profile';render()}
   else if(t.dataset.f!=null)openPlace(found[+t.dataset.f],true);
   else if(t.dataset.r!=null)openPlace(recent[+t.dataset.r],true);
   else if(t.dataset.home)openPlace(homes[t.dataset.home],false);
+  else if(t.dataset.lieu!=null){const x=LIEUX[+t.dataset.lieu];if(x&&isFinite(x.lat))openPlace(lieuPlace(x),true)}
   else if(t.dataset.favi!=null)openPlace(favs[+t.dataset.favi],false);
   else if(t.dataset.trip!=null)openPlace(trips[+t.dataset.trip],false);
   else if(t.hasAttribute('data-sponso')&&sponsoPick)openPlace(partnerPlace(sponsoPick),false);
@@ -499,6 +526,7 @@ $('#sheet').addEventListener('click',e=>{
   else if(t.hasAttribute('data-sim'))startNav(true);
   else if(t.hasAttribute('data-tvoice')){rp={type:'sound'};renderRP()}
   else if(t.hasAttribute('data-ttheme')){toggleTheme();render()}
+  else if(t.hasAttribute('data-tauto')){basculerAuto();render()}
   else if(t.hasAttribute('data-wipe')){if(!wipeArmed){wipeArmed=true;render();return}
     wipeArmed=false;['homes','recent','favs','trips','stats','reports','car'].forEach(k=>store.set(k,k==='homes'||k==='stats'||k==='car'?{}:[]));
     homes={};recent=[];favs=[];trips=[];reports=[];stats={pts:0,reports:0,confirms:0,km:0,trips:0};car={nom:'',fuel:'gazole',conso:6.5};drawReports();toast('Données effacées.');render()}
@@ -510,15 +538,107 @@ $('#sheet').addEventListener('change',e=>{
     car={nom:$('#carNom').value.trim().slice(0,40),fuel:$('#carFuel').value,conso:Math.min(30,Math.max(2,parseFloat(String($('#carConso').value).replace(',','.'))||6.5))};
     store.set('car',car);if(car.fuel==='elec'){if(!evOn)toggleEV(true)}else{fuelK=car.fuel;store.set('fuel',fuelK);drawFuel()}toast('Voiture enregistrée.');if(e.target.id==='carFuel')render()}
 });
-$('#sheet').addEventListener('submit',async e=>{
-  if(e.target.id!=='sf')return;e.preventDefault();const q=$('#q').value.trim();if(!q)return;lastQuery=q;
-  try{
-    const c=map.getCenter(),r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=fr&q=${encodeURIComponent(q)}&viewbox=${c.lng-1},${c.lat+1},${c.lng+1},${c.lat-1}`);
-    if(!r.ok)throw 0;const j=await r.json();
-    found=j.map(x=>{const parts=String(x.display_name||'').split(', ');const t=x.addresstype;return{name:parts[0]||q,sub:parts.slice(1,4).join(', '),lat:+x.lat,lon:+x.lon,zoom:t==='country'?5:t==='state'||t==='region'?7:t==='city'||t==='town'||t==='village'?12:16}});
-  }catch(err){found=[];toast('La recherche ne répond pas. Vérifie ta connexion.')}
-  if(mode==='search')render();
-});
+/* ---------- Recherche : des propositions à chaque lettre ----------
+   - tout de suite : Maison, Travail, favoris, récents, partenaires et événements qui correspondent ;
+   - après une courte pause dans la frappe (0,25 s) : les lieux, commerces et entreprises (Photon,
+     fait pour la recherche lettre par lettre) et les adresses françaises (Géoplateforme de l'IGN) ;
+   - sur Entrée : en plus, la recherche complète d'OpenStreetMap (Nominatim). Nominatim interdit
+     d'être interrogé à chaque lettre : il ne sert que pour une vraie recherche validée.
+   Les réponses sont gardées en mémoire, et une frappe rapide annule la question précédente. */
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const near=(a,b)=>Math.abs(a.lat-b.lat)<0.0015&&Math.abs(a.lon-b.lon)<0.002;
+const SEP=/[\s,'’()\-\/]+/;
+function matchQ(p,q){const words=norm(q).split(SEP).filter(Boolean);if(!words.length)return false;
+  const hay=norm(p.name+' '+(p.sub||'')).split(SEP);return words.every(w=>hay.some(h=>h.startsWith(w)))}
+function mark(txt,q){ // les lettres tapées en gras
+  const arr=[...String(txt||'')],n=arr.map(c=>norm(c));if(n.some(c=>c.length!==1))return esc(txt);
+  const flat=n.join(''),on=new Array(arr.length).fill(false);
+  for(const w of norm(q).split(SEP).filter(Boolean)){let i=flat.indexOf(w);
+    while(i>=0){if(i===0||SEP.test(flat[i-1]))for(let k=i;k<i+w.length;k++)on[k]=true;i=flat.indexOf(w,i+1)}}
+  let out='',o=false;arr.forEach((c,k)=>{if(on[k]!==o){out+=o?'</mark>':'<mark>';o=on[k]}out+=esc(c)});return out+(o?'</mark>':'')}
+function localSug(q){const pool=[];
+  for(const k of ['home','work'])if(homes[k])pool.push({...homes[k],name:k==='home'?'Maison':'Travail',sub:homes[k].name,_ic:k});
+  favs.forEach(f=>pool.push({...f,_ic:'star'}));recent.forEach(r=>pool.push({...r,_ic:'clock'}));
+  LIEUX.forEach(x=>{if(isFinite(x.lat)&&isFinite(x.lon))pool.unshift({...lieuPlace(x),_ic:'work'})});
+  partners.forEach(x=>pool.push({...partnerPlace(x),_ic:'star'}));
+  EVTS.forEach(x=>{if(isFinite(x.lat)&&isFinite(x.lon))pool.push({name:x.titre,sub:x.adresse||'',lat:x.lat,lon:x.lon,zoom:17,_ic:'cal'})});
+  const out=[];for(const p of pool)if(matchQ(p,q)&&!out.some(o=>near(o,p)))out.push(p);
+  return out.slice(0,5)}
+const CAT={restaurant:'Restaurant',fast_food:'Restauration rapide',cafe:'Café',bar:'Bar',pub:'Bar',bakery:'Boulangerie',butcher:'Boucherie',
+  supermarket:'Supermarché',convenience:'Épicerie',fuel:'Station-service',charging_station:'Borne de recharge',pharmacy:'Pharmacie',
+  hospital:'Hôpital',clinic:'Clinique',doctors:'Médecin',dentist:'Dentiste',school:'École',college:'Collège',university:'Université',
+  kindergarten:'École maternelle',parking:'Parking',station:'Gare',bus_station:'Gare routière',townhall:'Mairie',post_office:'La Poste',
+  bank:'Banque',hotel:'Hôtel',cinema:'Cinéma',theatre:'Théâtre',museum:'Musée',library:'Bibliothèque',police:'Police',fire_station:'Pompiers',
+  place_of_worship:'Lieu de culte',sports_centre:'Salle de sport',fitness_centre:'Salle de sport',stadium:'Stade',swimming_pool:'Piscine',
+  park:'Parc',company:'Entreprise',industrial:'Site industriel',office:'Bureaux',car_repair:'Garage',car:'Concessionnaire',hairdresser:'Coiffeur',
+  clothes:'Vêtements',mall:'Centre commercial',department_store:'Grand magasin',doityourself:'Bricolage',hardware:'Quincaillerie',
+  city:'Ville',town:'Ville',village:'Village',hamlet:'Hameau',suburb:'Quartier',neighbourhood:'Quartier'};
+const zoomOf=t=>t==='country'?5:t==='state'||t==='region'?7:t==='city'||t==='town'||t==='village'||t==='county'||t==='municipality'?12:t==='district'||t==='locality'||t==='suburb'?14:16;
+async function photon(q,signal){const c=map.getCenter();
+  const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}&lang=fr&limit=8`,{signal});
+  if(!r.ok)throw new Error('photon '+r.status);const j=await r.json();
+  return (j.features||[]).filter(f=>f.geometry&&Array.isArray(f.geometry.coordinates)).map(f=>{const p=f.properties||{},[lon,lat]=f.geometry.coordinates;
+    const rue=[p.housenumber,p.street].filter(Boolean).join(' '),ville=p.city||p.town||p.village||p.county||'',lieu=[p.postcode,ville].filter(Boolean).join(' ');
+    const nom=p.name||rue||ville||q,cat=p.name?(CAT[p.osm_value]||''):'';
+    const sub=[cat,p.name&&rue?rue:'',lieu&&lieu!==nom?lieu:'',p.countrycode&&p.countrycode!=='FR'?(p.country||''):''].filter(Boolean).join(' · ');
+    return{name:nom,sub,lat:+lat,lon:+lon,zoom:p.housenumber?17:zoomOf(p.type||p.osm_value),_ic:'pin'}})}
+const TTCAT={'restaurant':'Restaurant','café/pub':'Café','hotel/motel':'Hôtel','petrol station':'Station-service','pharmacy':'Pharmacie',
+  'hospital/polyclinic':'Hôpital','company':'Entreprise','shop':'Magasin','market':'Supermarché','parking garage':'Parking','open parking area':'Parking',
+  'railway station':'Gare','school':'École','town hall':'Mairie','post office':'La Poste','bank':'Banque','doctor':'Médecin','electric vehicle station':'Borne de recharge'};
+async function tomtom(q,signal){if(!TT)return[];const c=map.getCenter();
+  const r=await fetch(`https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${encodeURIComponent(TT)}&typeahead=true&limit=8&language=fr-FR&lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}`,{signal});
+  if(!r.ok)throw new Error('tomtom '+r.status);const j=await r.json();
+  return (j.results||[]).filter(x=>x.position).map(x=>{const a=x.address||{},p=x.poi;
+    const rue=[a.streetNumber,a.streetName].filter(Boolean).join(' '),lieu=[a.postalCode,a.municipality].filter(Boolean).join(' ');
+    const cat=p&&p.categories&&p.categories[0]?(TTCAT[p.categories[0]]||p.categories[0].replace(/^./,c=>c.toUpperCase())):'';
+    return{name:p&&p.name?p.name:(a.freeformAddress||q),sub:p?[cat,rue,lieu].filter(Boolean).join(' · '):lieu,lat:+x.position.lat,lon:+x.position.lon,
+      zoom:x.type==='Geography'?12:x.type==='Street'?16:17,_ic:'pin'}})}
+async function adresses(q,signal){if(q.length<3)return[];const c=map.getCenter();
+  const r=await fetch(`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(q)}&autocomplete=1&index=address&limit=5&lat=${c.lat.toFixed(4)}&lon=${c.lng.toFixed(4)}`,{signal});
+  if(!r.ok)throw new Error('adresses '+r.status);const j=await r.json();
+  return (j.features||[]).filter(f=>f.geometry&&(f.properties||{}).score>0.35).map(f=>{const p=f.properties,[lon,lat]=f.geometry.coordinates;
+    return{name:p.name||p.label,sub:[p.postcode,p.city].filter(Boolean).join(' '),lat:+lat,lon:+lon,zoom:p.type==='housenumber'?17:zoomOf(p.type),_ic:'pin'}})}
+async function nominatim(q,signal){const c=map.getCenter();
+  const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=fr&q=${encodeURIComponent(q)}&viewbox=${c.lng-1},${c.lat+1},${c.lng+1},${c.lat-1}`,{signal});
+  if(!r.ok)throw new Error('nominatim '+r.status);const j=await r.json();
+  return j.map(x=>{const parts=String(x.display_name||'').split(', ');return{name:parts[0]||q,sub:parts.slice(1,4).join(', '),lat:+x.lat,lon:+x.lon,zoom:zoomOf(x.addresstype),_ic:'pin'}})}
+function merge(a,b){const out=[...a];for(const p of b)if(!out.some(o=>near(o,p)&&(norm(o.name)===norm(p.name)||norm(o.name).includes(norm(p.name))||norm(p.name).includes(norm(o.name)))))out.push(p);return out}
+let sug={q:'',local:[],net:[],loading:false,err:false},sugT=0,sugCtl=null;const sugCache=new Map();
+function sugHtml(){const l=found||[];
+  if(l.length)return `<ul class="list">${l.map((f,i)=>placeRow(f,'data-f',i,f._ic||'pin',sug.q)).join('')}</ul>${sug.loading?'<p class="mute sugwait">Recherche…</p>':''}`;
+  if(sug.loading)return '<p class="mute sugwait">Recherche…</p>';
+  if(sug.err)return '<p class="mute" style="margin-top:12px">La recherche ne répond pas. Vérifie ta connexion.</p>';
+  return `<p class="mute" style="margin-top:12px">Aucun résultat pour « ${esc(sug.q)} ». Essaie un autre mot, ou ajoute la ville : « ${esc(sug.q)} Brive ».</p>`}
+function showSug(){found=merge(sug.local,sug.net).slice(0,10);if(mode!=='search')return;const box=$('#sres');if(box)box.innerHTML=sugHtml();else render()}
+function chercher(q,now){
+  clearTimeout(sugT);if(sugCtl){sugCtl.abort();sugCtl=null}
+  q=String(q||'').trim();lastQuery=q;
+  if(!q){found=null;sug={q:'',local:[],net:[],loading:false,err:false};const box=$('#sres');if(box)box.innerHTML=searchHome();return}
+  const c=map.getCenter(),key=norm(q)+'|'+c.lat.toFixed(1)+','+c.lng.toFixed(1)+(now?'|+':'');
+  sug.q=q;sug.local=localSug(q);sug.err=false;
+  if(sugCache.has(key)){sug.net=sugCache.get(key);sug.loading=false;showSug();return}
+  sug.net=sug.net.filter(p=>matchQ(p,q)); // on garde ce qui colle encore, en attendant la réponse
+  if(q.length<2&&!now){sug.loading=false;showSug();return}
+  sug.loading=true;showSug();
+  sugT=setTimeout(async()=>{
+    const ctl=sugCtl=new AbortController();
+    // chaque service a un temps limité, et les résultats s'affichent dès qu'un service répond :
+    // un service lent (Photon surchargé) ne fait plus attendre les autres
+    const lim=(pr,ms)=>Promise.race([pr,new Promise((_,rej)=>setTimeout(()=>rej(new Error('lent')),ms))]);
+    const R={ph:[],ad:[],no:[],tt:[]};let okN=0;
+    const maj=()=>{const ph=merge(R.tt,R.ph);sug.net=/\d/.test(q)?merge(merge(R.ad,ph),R.no):merge(merge(ph,R.ad),R.no)};
+    const un=(k,pr,ms)=>lim(pr,ms).then(v=>{if(ctl.signal.aborted)return;R[k]=v||[];okN++;maj();if(sug.net.length){sug.loading=true;showSug()}});
+    await Promise.allSettled([un('ph',photon(q,ctl.signal),2500),un('ad',adresses(q,ctl.signal),2500),
+      now?un('no',nominatim(q,ctl.signal),5000):Promise.resolve(),un('tt',tomtom(q,ctl.signal),4000)]);
+    if(ctl.signal.aborted)return;
+    maj();sug.loading=false;sug.err=!okN;
+    if(okN){sugCache.set(key,sug.net);if(sugCache.size>80)sugCache.delete(sugCache.keys().next().value)}
+    showSug()},now?0:250)}
+$('#sheet').addEventListener('input',e=>{if(e.target.id==='q')chercher(e.target.value,false)});
+$('#sheet').addEventListener('submit',e=>{
+  if(e.target.id!=='sf')return;e.preventDefault();const q=$('#q').value.trim();if(!q)return;
+  if(matchMedia('(pointer:coarse)').matches)$('#q').blur(); // sur téléphone : le clavier se range, les résultats se voient
+  chercher(q,true)});
 /* Fiche du bas : elle suit le doigt quand on la fait glisser,
    puis se cale ouverte ou fermée selon où on la lâche */
 const SH=$('#sheet');let drag=null;
@@ -753,11 +873,21 @@ function toggleEV(on){evOn=on;store.set('evOn',on);$('#ev').setAttribute('aria-p
 $('#ev').onclick=()=>toggleEV(!evOn);$('#ev').setAttribute('aria-pressed',evOn);
 map.on('moveend',()=>{if(!evOn||mode==='nav')return;const c=map.getCenter();if(!evAt||dist(evAt,[c.lng,c.lat])>1500)loadEV(true)});
 
+/* ---------- Mes lieux (js/lieux.js) ---------- */
+async function geoLieux(){const g=store.get('geo',{});let change=false;
+  for(const x of LIEUX){if(isFinite(x.lat)&&isFinite(x.lon))continue;if(!x.adresse)continue;const k=x.adresse;
+    if(g[k]){x.lat=g[k][1];x.lon=g[k][0];continue}
+    try{const r=await fetch(`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(k)}&limit=1`);const j=await r.json();const f=(j.features||[])[0];
+      if(f&&f.geometry){[x.lon,x.lat]=f.geometry.coordinates;g[k]=[x.lon,x.lat];change=true;continue}}catch(e){}
+    try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(k));const j=await r.json();if(j&&j[0]){x.lat=+j[0].lat;x.lon=+j[0].lon;g[k]=[x.lon,x.lat];change=true}}catch(e){}
+    await new Promise(r=>setTimeout(r,1100))}
+  if(change)store.set('geo',g);if(mode==='search'||mode==='idle')render()}
+setTimeout(geoLieux,0); // après le chargement de tout le fichier (sinon la carte des événements n'est pas encore prête)
+
 /* ---------- Brive aujourd'hui ---------- */
-const EVTS=(window.EVENEMENTS||[]).filter(x=>x&&x.titre);
 const geo=store.get('geo',{});let evtMk=[];
-const dayN=d=>((d.getDay()+6)%7)+1;
-const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function dayN(d){return ((d.getDay()+6)%7)+1}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function evtOn(x,d){if(x.jours)return x.jours.includes(dayN(d));if(x.du){const k=ymd(d);return k>=x.du&&k<=(x.au||x.du)}return false}
 function evtNow(x){if(!evtOn(x,new Date()))return false;if(!x.fin)return true;const n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');return hm<=x.fin}
 function nextDate(x){const d=new Date();for(let i=0;i<8;i++){const t=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i);if(evtOn(x,t)&&!(i===0&&!evtNow(x)))return {i,t}}return null}
@@ -782,7 +912,15 @@ function todayHtml(){const list=EVTS.map((x,i)=>({x,i,n:nextDate(x)})).filter(o=
   return '<h3>Brive aujourd’hui</h3>'+list.map(({x,i,n})=>`<button class="today" data-ev="${i}"><span class="dot" style="background:${EVTCOL[x.type]||EVTCOL.evenement}">${evtIcon(x,19)}</span><span><b>${esc(x.titre)}</b><small>${esc(evtWhen(x,n))}${x.info?' · '+esc(x.info):''}</small></span></button>`).join('')}
 setInterval(drawEvents,5*60000);
 
-function toggleTheme(){theme=theme==='jour'?'nuit':'jour';store.set('theme',theme);recolor()}
+function toggleTheme(){const t=theme==='jour'?'nuit':'jour';
+  if(autoTheme){const j=prochainChangement();store.set('themeForce',{t,jusqu:j.getTime()});
+    toast(`Mode ${t==='nuit'?'sombre':'clair'} jusqu’au ${t==='nuit'?'coucher':'lever'} du soleil (${j.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}), puis retour à l’automatique.`)}
+  else store.set('theme',t);
+  theme=t;recolor()}
+function majTheme(){const t=themeVoulu();if(t!==theme){theme=t;recolor();if(mode==='profile')render()}}
+function basculerAuto(){autoTheme=!autoTheme;store.set('autoTheme',autoTheme);store.set('themeForce',null);if(!autoTheme)store.set('theme',theme);majTheme();
+  toast(autoTheme?'Jour / nuit automatique : clair le jour, sombre après le coucher du soleil.':'Jour / nuit automatique coupé : le bouton lune/soleil décide.')}
+setInterval(majTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)majTheme()});
 $('#recenter').onclick=()=>locate(true);
 $('#north').onclick=()=>map.easeTo({bearing:0,pitch:0});
 $('#theme').onclick=()=>{toggleTheme();if(mode==='profile')render()};

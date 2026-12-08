@@ -1,11 +1,12 @@
 /* =========================================================
    Réglages de l'app
    ---------------------------------------------------------
-   tomtomKey : ta clé gratuite TomTom, pour afficher le trafic en direct
-   (routes vertes / orange / rouges). Crée-la sur developer.tomtom.com
-   puis colle-la entre les guillemets. Sans clé, le bouton Trafic
-   explique simplement comment l'activer.
+   tomtomKey : ta clé gratuite TomTom (my.tomtom.com/keys). Elle sert à
+   la recherche des entreprises et des lieux dès les premières lettres
+   (même avec une faute : « photonos » trouve Photonis) et au trafic en
+   direct (routes vertes / orange / rouges). Offre gratuite : 2 500
+   recherches par jour.
    ========================================================= */
 window.CONFIG = {
-  tomtomKey: ""
+  tomtomKey: "v7sHFX4Pcxk9JqFZD4sVtTUQDVYPkaGe"
 };
