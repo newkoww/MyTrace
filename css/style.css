@@ -5,8 +5,9 @@
    une couleur partout, il suffit de la changer ici.
    ========================================================= */
 :root{
-  --accent:#FFB320;          /* orange de l'app (boutons, flèche) */
+  --accent:#9CA3AF;          /* gris de l'app (boutons, flèche) */
   --on-accent:#15181D;
+  --on-fg:#9CA3AF;           /* gris des icônes posées sur un fond noir (blanc en mode sombre) */
   --route:#2F80FF;           /* bleu du trajet */
   --red:#D93036;
   --bg:#FFFFFF;              /* fond des fiches */
@@ -19,7 +20,7 @@
   --sheet:120px;
 }
 body.dark{
-  --bg:#000000;--bg2:#16171A;--fg:#F4F5F7;--mute:#9AA0A8;--line:#26282D;
+  --bg:#000000;--bg2:#16171A;--fg:#F4F5F7;--mute:#9AA0A8;--line:#26282D;--on-fg:#4B5563;
   --shadow:0 4px 16px rgba(0,0,0,.6);
 }
 *{box-sizing:border-box;min-width:0}
@@ -39,7 +40,7 @@ h3{margin:16px 0 6px;font:700 19px "Barlow Condensed",sans-serif}
 /* ---------- boutons ---------- */
 .side{position:fixed;right:14px;top:calc(18px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:10px;z-index:4}
 .fab{width:46px;height:46px;border:0;border-radius:14px;background:var(--bg);color:var(--fg);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;cursor:pointer}
-.fab[aria-pressed=true]{background:var(--fg);color:var(--accent)}
+.fab[aria-pressed=true]{background:var(--fg);color:var(--on-fg)}
 .fab.round{border-radius:26px;width:52px;height:52px}
 #recenter{position:fixed;right:14px;z-index:4;bottom:calc(var(--sheet) + 16px + var(--safe))}
 #report{position:fixed;left:14px;z-index:4;bottom:calc(var(--sheet) + 16px + var(--safe));width:56px;height:56px;border:0;border-radius:28px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.3);cursor:pointer}
@@ -62,13 +63,15 @@ body.nav #report{left:auto;right:14px;bottom:calc(112px + var(--safe));width:58p
 .searchbar{display:flex;align-items:center;gap:10px}
 .sfield{flex:1;display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;border-radius:26px;background:var(--bg2);border:0;color:var(--mute);font-size:17px;font-weight:500;cursor:pointer;text-align:left}
 .sfield input{flex:1;border:0;outline:none;background:transparent;font-size:17px;font-weight:500;color:var(--fg);min-width:0}
-.avatar{width:52px;height:52px;flex:none;border:0;border-radius:26px;background:var(--fg);color:var(--accent);font:700 20px "Barlow Condensed",sans-serif;cursor:pointer}
+.avatar{width:52px;height:52px;flex:none;border:0;border-radius:26px;background:var(--fg);color:var(--on-fg);font:700 20px "Barlow Condensed",sans-serif;cursor:pointer}
 .quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
 .q{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--bg2);border:0;text-align:left;cursor:pointer;min-height:58px;font-weight:600}
-.ic{width:38px;height:38px;flex:none;border-radius:12px;background:var(--fg);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.ic{width:38px;height:38px;flex:none;border-radius:12px;background:var(--fg);color:var(--on-fg);display:flex;align-items:center;justify-content:center}
 .list{list-style:none;margin:6px 0 0;padding:0}
 .li{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:8px 2px;text-align:left;cursor:pointer;min-height:52px;font-weight:600;border-bottom:1px solid var(--line)}
 .list li:last-child .li{border-bottom:0}
+.li mark{background:none;color:inherit;font-weight:800}
+.sugwait{margin-top:10px;font-size:13px}
 .opt{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:16px;border:2px solid transparent;background:var(--bg2);text-align:left;cursor:pointer;margin-top:8px}
 .opt[aria-pressed=true]{border-color:var(--route)}
 .opt b{display:block;font:700 28px/1 "Barlow Condensed",sans-serif}
